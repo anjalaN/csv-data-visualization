@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Data Visualization Tool</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .upload-section {
+            padding: 30px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 20px 0;
+        }
+        
+        .file-input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        
+        .file-input-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        
+        .file-input-button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .sample-data-btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .sample-data-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .data-preview {
+            padding: 30px;
+            display: none;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .data-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: bold;
+        }
+        
+        .data-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .charts-section {
+            padding: 30px;
+            display: none;
+        }
+        
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-top: 20px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            text-align: center;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2em;
+            color: #666;
+        }
+        
+        .error {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .success {
+            background: #51cf66;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 CSV Data Visualization Tool</h1>
+            <p>Upload your CSV file and create beautiful interactive charts</p>
+        </div>
+        
+        <div class="upload-section">
+            <h2>Upload Your CSV File</h2>
+            <div class="file-input-wrapper">
+                <input type="file" id="csvFile" class="file-input" accept=".csv" />
+                <div class="file-input-button">Choose CSV File</div>
+            </div>
+            <button class="sample-data-btn" onclick="loadSampleData()">Use Sample Data</button>
+            <div id="uploadStatus"></div>
+        </div>
+        
+        <div class="data-preview" id="dataPreview">
+            <h2>Data Preview</h2>
+            <div class="stats-grid" id="statsGrid"></div>
+            <table class="data-table" id="dataTable"></table>
+        </div>
+        
+        <div class="charts-section" id="chartsSection">
+            <h2>Data Visualizations</h2>
+            <div class="chart-grid">
+                <div class="chart-container">
+                    <div class="chart-title">Bar Chart</div>
+                    <canvas id="barChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Line Chart</div>
+                    <canvas id="lineChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Pie Chart</div>
+                    <canvas id="pieChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Scatter Plot</div>
+                    <canvas id="scatterChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let csvData = [];
+        let charts = {};
+
+        // Sample data
+        const sampleData = `Date,Sales,Region,Product,Revenue
+2024-01-01,150,North,Laptop,75000
+2024-01-02,200,South,Phone,40000
+2024-01-03,120,East,Tablet,24000
+2024-01-04,180,West,Laptop,90000
+2024-01-05,220,North,Phone,44000
+2024-01-06,160,South,Tablet,32000
+2024-01-07,190,East,Laptop,95000
+2024-01-08,210,West,Phone,42000
+2024-01-09,140,North,Tablet,28000
+2024-01-10,170,South,Laptop,85000
+2024-01-11,230,East,Phone,46000
+2024-01-12,155,West,Tablet,31000
+2024-01-13,185,North,Laptop,92500
+2024-01-14,205,South,Phone,41000
+2024-01-15,135,East,Tablet,27000
+2024-01-16,175,West,Laptop,87500
+2024-01-17,225,North,Phone,45000
+2024-01-18,165,South,Tablet,33000
+2024-01-19,195,East,Laptop,97500
+2024-01-20,215,West,Phone,43000`;
+
+        // File input handler
+        document.getElementById('csvFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const csv = e.target.result;
+                    parseCSV(csv);
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        // Load sample data
+        function loadSampleData() {
+            parseCSV(sampleData);
+            showStatus('Sample data loaded successfully!', 'success');
+        }
+
+        // Parse CSV data
+        function parseCSV(csvText) {
+            Papa.parse(csvText, {
+                header: true,
+                dynamicTyping: true,
+                complete: function(results) {
+                    if (results.errors.length > 0) {
+                        showStatus('Error parsing CSV: ' + results.errors[0].message, 'error');
+                        return;
+                    }
+                    
+                    csvData = results.data.filter(row => Object.values(row).some(val => val !== null && val !== ''));
+                    displayDataPreview();
+                    createCharts();
+                    showStatus('CSV data processed successfully!', 'success');
+                }
+            });
+        }
+
+        // Display data preview
+        function displayDataPreview() {
+            const preview = document.getElementById('dataPreview');
+            const table = document.getElementById('dataTable');
+            const statsGrid = document.getElementById('statsGrid');
+            
+            if (csvData.length === 0) return;
+
+            // Show statistics
+            const numRows = csvData.length;
+            const numCols = Object.keys(csvData[0]).length;
+            const numericCols = Object.keys(csvData[0]).filter(key => 
+                typeof csvData[0][key] === 'number'
+            );
+
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${numRows}</div>
+                    <div class="stat-label">Total Rows</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${numCols}</div>
+                    <div class="stat-label">Total Columns</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${numericCols.length}</div>
+                    <div class="stat-label">Numeric Columns</div>
+                </div>
+            `;
+
+            // Create table
+            const headers = Object.keys(csvData[0]);
+            let tableHTML = '<thead><tr>';
+            headers.forEach(header => {
+                tableHTML += `<th>${header}</th>`;
+            });
+            tableHTML += '</tr></thead><tbody>';
+
+            // Show first 10 rows
+            csvData.slice(0, 10).forEach(row => {
+                tableHTML += '<tr>';
+                headers.forEach(header => {
+                    tableHTML += `<td>${row[header] || ''}</td>`;
+                });
+                tableHTML += '</tr>';
+            });
+            tableHTML += '</tbody>';
+
+            table.innerHTML = tableHTML;
+            preview.style.display = 'block';
+        }
+
+        // Create charts
+        function createCharts() {
+            if (csvData.length === 0) return;
+
+            const chartsSection = document.getElementById('chartsSection');
+            chartsSection.style.display = 'block';
+
+            // Destroy existing charts
+            Object.values(charts).forEach(chart => {
+                if (chart) chart.destroy();
+            });
+
+            createBarChart();
+            createLineChart();
+            createPieChart();
+            createScatterChart();
+        }
+
+        // Create bar chart
+        function createBarChart() {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            
+            // Find categorical and numeric columns
+            const headers = Object.keys(csvData[0]);
+            const categoricalCol = headers.find(h => typeof csvData[0][h] === 'string');
+            const numericCol = headers.find(h => typeof csvData[0][h] === 'number');
+
+            if (!categoricalCol || !numericCol) return;
+
+            // Aggregate data
+            const aggregated = {};
+            csvData.forEach(row => {
+                const category = row[categoricalCol];
+                const value = row[numericCol];
+                if (category && typeof value === 'number') {
+                    aggregated[category] = (aggregated[category] || 0) + value;
+                }
+            });
+
+            const labels = Object.keys(aggregated);
+            const data = Object.values(aggregated);
+
+            charts.barChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: numericCol,
+                        data: data,
+                        backgroundColor: [
+                            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                            '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                        ],
+                        borderWidth: 2,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Create line chart
+        function createLineChart() {
+            const ctx = document.getElementById('lineChart').getContext('2d');
+            const headers = Object.keys(csvData[0]);
+            const numericCol = headers.find(h => typeof csvData[0][h] === 'number');
+
+            if (!numericCol) return;
+
+            const labels = csvData.map((_, index) => `Row ${index + 1}`);
+            const data = csvData.map(row => row[numericCol]);
+
+            charts.lineChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels.slice(0, 20), // Show first 20 points
+                    datasets: [{
+                        label: numericCol,
+                        data: data.slice(0, 20),
+                        borderColor: '#36A2EB',
+                        backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Create pie chart
+        function createPieChart() {
+            const ctx = document.getElementById('pieChart').getContext('2d');
+            const headers = Object.keys(csvData[0]);
+            const categoricalCol = headers.find(h => typeof csvData[0][h] === 'string');
+
+            if (!categoricalCol) return;
+
+            // Count occurrences
+            const counts = {};
+            csvData.forEach(row => {
+                const category = row[categoricalCol];
+                if (category) {
+                    counts[category] = (counts[category] || 0) + 1;
+                }
+            });
+
+            const labels = Object.keys(counts);
+            const data = Object.values(counts);
+
+            charts.pieChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                            '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Create scatter chart
+        function createScatterChart() {
+            const ctx = document.getElementById('scatterChart').getContext('2d');
+            const headers = Object.keys(csvData[0]);
+            const numericCols = headers.filter(h => typeof csvData[0][h] === 'number');
+
+            if (numericCols.length < 2) return;
+
+            const xCol = numericCols[0];
+            const yCol = numericCols[1];
+
+            const data = csvData.map(row => ({
+                x: row[xCol],
+                y: row[yCol]
+            })).filter(point => typeof point.x === 'number' && typeof point.y === 'number');
+
+            charts.scatterChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: `${xCol} vs ${yCol}`,
+                        data: data,
+                        backgroundColor: '#FF6384',
+                        borderColor: '#FF6384',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: xCol
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: yCol
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Show status message
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('uploadStatus');
+            statusDiv.innerHTML = `<div class="${type}">${message}</div>`;
+            setTimeout(() => {
+                statusDiv.innerHTML = '';
+            }, 3000);
+        }
+
+        // Initialize with sample data on page load
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                loadSampleData();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
