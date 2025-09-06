@@ -1,0 +1,17 @@
+Student,Subject,Grade,Semester,Credits
+Alice,Math,85,Fall,3
+Alice,Science,92,Fall,4
+Alice,English,78,Fall,3
+Alice,History,88,Fall,3
+Bob,Math,76,Fall,3
+Bob,Science,84,Fall,4
+Bob,English,91,Fall,3
+Bob,History,79,Fall,3
+Charlie,Math,94,Fall,3
+Charlie,Science,87,Fall,4
+Charlie,English,82,Fall,3
+Charlie,History,95,Fall,3
+Diana,Math,88,Fall,3
+Diana,Science,90,Fall,4
+Diana,English,85,Fall,3
+Diana,History,92,Fall,3
