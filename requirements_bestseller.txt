@@ -1,0 +1,9 @@
+# Best Seller Visualization Requirements
+pandas==2.1.4
+streamlit==1.29.0
+matplotlib==3.8.2
+seaborn==0.13.0
+plotly==5.17.0
+numpy==1.25.2
+openpyxl==3.1.2
+xlsxwriter==3.1.9
